@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ثبت ضایعات برگشت از فروش - پویا نوین قطعه جی</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap');
+:root {
+  --bg:#f5f5f5; --surface:#fff; --surface2:#fff8f0;
+  --border:#e5d5c0; --accent:#e86800; --accent2:#c45500;
+  --accent-light:#fff3e8; --text:#1a1a1a; --text-muted:#7a6a5a;
+  --danger:#dc2626; --success:#16a34a; --radius:10px;
+  --shadow:0 2px 12px rgba(232,104,0,.1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Vazirmatn',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:18px;direction:rtl}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(232,104,0,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(232,104,0,.05) 1px,transparent 1px);background-size:36px 36px;pointer-events:none;z-index:0}
+.wrapper{position:relative;z-index:1;max-width:980px;margin:0 auto}
+
+/* HEADER */
+.header{background:var(--surface);border:1px solid var(--border);border-radius:16px;border-top:4px solid var(--accent);padding:18px 24px;margin-bottom:18px;box-shadow:var(--shadow);display:flex;align-items:center;gap:18px}
+.header-logo img{height:68px;width:auto;display:block}
+.header-text{flex:1}
+.header-text h1{font-size:1.3rem;font-weight:800;color:var(--accent);line-height:1.3}
+.header-text p{font-size:.76rem;color:var(--text-muted);margin-top:4px}
+.header-badge{background:var(--accent-light);color:var(--accent);border:1px solid rgba(232,104,0,.2);border-radius:8px;padding:6px 12px;font-size:.73rem;font-weight:700;white-space:nowrap}
+
+/* SAVE BANNER */
+.save-banner{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 16px;margin-bottom:14px;display:flex;align-items:center;gap:10px;font-size:.81rem;color:#15803d;font-weight:600}
+.save-banner .icon{font-size:1.1rem}
+.save-banner.hidden{display:none}
+
+/* FORM CARD */
+.form-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.form-card h2{font-size:.87rem;font-weight:700;color:var(--accent);margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid var(--accent-light);display:flex;align-items:center;gap:8px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid .full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:.76rem;font-weight:700;color:var(--text-muted)}
+.field label span.req{color:var(--accent);margin-right:2px}
+
+.field input,.field select{background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:'Vazirmatn',sans-serif;font-size:.88rem;transition:border-color .2s,box-shadow .2s;outline:none;width:100%;direction:rtl;-webkit-appearance:none}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,104,0,.12)}
+.field input::placeholder{color:#bbb}
+.field input.error,.field select.error{border-color:var(--danger);background:#fff5f5}
+#f_row{background:var(--accent-light);color:var(--accent);font-weight:800;cursor:default;border-color:rgba(232,104,0,.3);font-size:1rem;text-align:center}
+
+/* Read-only display boxes */
+.info-box{background:var(--accent-light);border:1.5px solid rgba(232,104,0,.3);border-radius:8px;padding:9px 12px;font-size:.85rem;font-weight:700;color:var(--accent);min-height:38px;display:flex;align-items:center;direction:ltr;letter-spacing:.5px}
+.info-box.empty{color:#bbb;font-weight:400;font-size:.78rem;letter-spacing:0}
+
+/* Warranty status */
+.warranty-valid{background:#dcfce7;color:#15803d;border:1px solid #86efac;padding:2px 9px;border-radius:20px;font-size:.73rem;font-weight:700}
+.warranty-invalid{background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;padding:2px 9px;border-radius:20px;font-size:.73rem;font-weight:700}
+
+/* Select arrow */
+.select-wrap{position:relative}
+.select-wrap::after{content:'▼';position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:.57rem;color:var(--text-muted);pointer-events:none}
+.select-wrap select{padding-left:28px}
+
+/* Mark row */
+.mark-row{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.mark-row .select-wrap{flex:0 0 150px}
+.mark-row .mark-code-input{flex:1;min-width:70px}
+.date-preview{flex:0 0 auto;min-width:108px;padding:9px 10px;background:var(--accent-light);border:1.5px solid rgba(232,104,0,.3);border-radius:8px;font-size:.77rem;color:var(--accent);direction:ltr;text-align:center;font-weight:700;letter-spacing:.8px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.date-preview.empty{color:#bbb;font-weight:400;font-size:.72rem;letter-spacing:0}
+
+/* Guarantee row inside form */
+.warranty-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.warranty-row .field{flex:1;min-width:120px}
+.warranty-expiry-box{flex:1;min-width:120px;display:flex;flex-direction:column;gap:5px}
+.warranty-expiry-box label{font-size:.76rem;font-weight:700;color:var(--text-muted)}
+
+/* Combobox */
+.combo-wrap{position:relative}
+.combo-input-row{display:flex;align-items:center;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.combo-input-row:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,104,0,.12)}
+.combo-input-row.error{border-color:var(--danger);background:#fff5f5}
+.combo-input-row input{flex:1;background:transparent;border:none!important;box-shadow:none!important;border-radius:0;padding:9px 12px}
+.combo-input-row input:focus{box-shadow:none!important}
+.combo-arrow{background:transparent;border:none;border-right:1.5px solid var(--border);color:var(--text-muted);padding:0 10px;min-height:40px;cursor:pointer;font-size:.57rem;transition:color .15s;direction:ltr}
+.combo-arrow:hover{color:var(--accent)}
+.combo-list{position:absolute;top:calc(100% + 3px);right:0;left:0;background:#fff;border:1.5px solid var(--accent);border-radius:8px;max-height:210px;overflow-y:auto;z-index:200;box-shadow:0 8px 24px rgba(232,104,0,.15)}
+.combo-list::-webkit-scrollbar{width:4px}
+.combo-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.combo-item{padding:9px 12px;cursor:pointer;font-size:.85rem;color:var(--text);transition:background .12s;border-bottom:1px solid #f0e8dc;direction:rtl}
+.combo-item:last-child{border-bottom:none}
+.combo-item:hover{background:var(--accent-light);color:var(--accent)}
+.combo-item mark{background:transparent;color:var(--accent);font-weight:800}
+.combo-custom-hint{padding:7px 12px;font-size:.73rem;color:var(--text-muted);border-top:1px solid var(--border);font-style:italic}
+
+/* Buttons */
+.btn-row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btn{flex:1;min-width:110px;padding:10px 16px;border:none;border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.86rem;font-weight:700;cursor:pointer;transition:all .18s;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent2);transform:translateY(-1px);box-shadow:0 4px 12px rgba(232,104,0,.3)}
+.btn-secondary{background:#f5f5f5;border:1.5px solid var(--border);color:var(--text-muted)}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Toast */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);color:#fff;padding:10px 22px;border-radius:30px;font-size:.84rem;font-weight:600;transition:transform .3s;z-index:999;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.15)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* Table */
+.table-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.table-header{display:flex;justify-content:space-between;align-items:center;padding:13px 18px;border-bottom:2px solid var(--accent-light);flex-wrap:wrap;gap:10px;background:linear-gradient(135deg,#fff8f0 0%,#fff 100%)}
+.table-header h2{font-size:.87rem;font-weight:700;color:var(--accent);display:flex;align-items:center;gap:8px}
+.badge{background:var(--accent-light);color:var(--accent);border:1px solid rgba(232,104,0,.25);border-radius:20px;padding:2px 10px;font-size:.74rem;font-weight:700}
+.btn-excel{background:#15803d;color:#fff;border:none;padding:9px 15px;border-radius:8px;font-family:'Vazirmatn',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:6px}
+.btn-excel:hover{background:#166534;transform:translateY(-1px);box-shadow:0 4px 10px rgba(21,128,61,.25)}
+.btn-excel:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.8rem;min-width:900px}
+thead tr{background:linear-gradient(90deg,#fff3e8,#fff8f2)}
+thead th{padding:9px 10px;text-align:right;font-weight:700;color:var(--accent);font-size:.73rem;white-space:nowrap;border-bottom:2px solid rgba(232,104,0,.2)}
+tbody tr{border-bottom:1px solid #f0e8dc;transition:background .12s}
+tbody tr:hover{background:#fffaf5}
+tbody td{padding:8px 10px;color:var(--text);white-space:nowrap}
+.td-row{color:var(--accent);font-weight:800}
+.td-status{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.72rem;font-weight:600}
+.status-used{background:#fee2e2;color:#dc2626;border:1px solid #fca5a5}
+.status-new{background:#dcfce7;color:#16a34a;border:1px solid #86efac}
+.ntf-badge{background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;padding:2px 7px;border-radius:20px;font-size:.72rem}
+.tf-badge{background:#dcfce7;color:#16a34a;border:1px solid #86efac;padding:2px 7px;border-radius:20px;font-size:.72rem}
+.empty-state{text-align:center;padding:34px 20px;color:var(--text-muted)}
+.empty-state .icon{font-size:2rem;margin-bottom:8px}
+.empty-state p{font-size:.84rem}
+.btn-del{background:transparent;border:1px solid #fca5a5;color:#dc2626;border-radius:6px;padding:3px 8px;font-size:.72rem;cursor:pointer;font-family:'Vazirmatn',sans-serif;transition:all .13s}
+.btn-del:hover{background:#fee2e2}
+
+/* Email modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.hidden{display:none}
+.modal{background:#fff;border-radius:16px;padding:26px;max-width:460px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.2);border-top:4px solid var(--accent)}
+.modal h3{font-size:.98rem;font-weight:800;color:var(--accent);margin-bottom:6px}
+.modal p{font-size:.79rem;color:var(--text-muted);margin-bottom:16px}
+.email-chip-wrap{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;min-height:44px;cursor:text;margin-bottom:10px}
+.email-chip{display:flex;align-items:center;gap:5px;background:var(--accent-light);border:1px solid rgba(232,104,0,.3);border-radius:20px;padding:3px 10px;font-size:.77rem;color:var(--accent);font-weight:600}
+.email-chip button{background:none;border:none;cursor:pointer;color:var(--accent);font-size:.9rem;line-height:1;padding:0}
+#email-input{flex:1;min-width:150px;border:none;outline:none;background:transparent;font-family:'Vazirmatn',sans-serif;font-size:.83rem;direction:ltr}
+.modal-hint{font-size:.73rem;color:var(--text-muted);margin-bottom:16px}
+.modal-btns{display:flex;gap:10px}
+.modal-btns .btn{flex:1}
+
+@media(max-width:620px){
+  body{padding:10px}
+  .header{flex-direction:column;text-align:center;gap:12px}
+  .form-grid{grid-template-columns:1fr}
+  .form-grid .full{grid-column:1}
+  .btn{min-width:90px}
+  .mark-row{flex-direction:column}
+  .mark-row .select-wrap{flex:none;width:100%}
+  .date-preview{width:100%}
+  .warranty-row{flex-direction:column}
+}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<div class="header">
+  <div class="header-logo">
+    <img src="data:image/webp;base64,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" alt="پویا نوین قطعه جی">
+  </div>
+  <div class="header-text">
+    <h1>ثبت ضایعات برگشت از فروش</h1>
+    <p>سیستم ثبت و پیگیری قطعات معیوب برگشتی | پویا نوین قطعه جی</p>
+  </div>
+  <div class="header-badge">💾 ذخیره خودکار فعال</div>
+</div>
+
+<div class="save-banner hidden" id="save-banner">
+  <span class="icon">✅</span>
+  <span id="save-banner-text">اطلاعات قبلی بازیابی شد</span>
+  <button onclick="clearSavedData()" style="margin-right:auto;background:#fee2e2;border:1px solid #fca5a5;color:#dc2626;border-radius:6px;padding:3px 10px;font-size:.72rem;cursor:pointer;font-family:inherit;font-weight:700">پاک کردن ذخیره</button>
+</div>
+
+<!-- SESSION INFO -->
+<div class="form-card">
+  <h2>👤 مشخصات کارشناس و جلسه</h2>
+  <div class="form-grid">
+    <div class="field">
+      <label>نام کارشناس کیفی <span class="req">*</span></label>
+      <input type="text" id="f_inspector" placeholder="نام و نام خانوادگی کارشناس" oninput="autoSave()">
+    </div>
+    <div class="field">
+      <label>تاریخ برگشت از فروش <span class="req">*</span></label>
+      <input type="text" id="f_return_date" placeholder="مثلاً: ۱۴۰۳/۰۹/۱۵" oninput="autoSave(); updateWarrantyStatuses()">
+    </div>
+    <div class="field full">
+      <label>مدت زمان گارانتی (پیش‌فرض برای همه قطعات ثبت‌شده) <span class="req">*</span></label>
+      <div class="select-wrap">
+        <select id="f_warranty_months" onchange="autoSave(); updateWarrantyStatuses()">
+          <option value="">انتخاب کنید...</option>
+          <option value="6">۶ ماه</option>
+          <option value="12">۱۲ ماه</option>
+          <option value="18">۱۸ ماه</option>
+          <option value="24">۲۴ ماه</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ENTRY FORM -->
+<div class="form-card">
+  <h2>➕ ورود اطلاعات قطعه</h2>
+  <div class="form-grid">
+
+    <div class="field">
+      <label>ردیف</label>
+      <input type="text" id="f_row" readonly value="1">
+    </div>
+
+    <div class="field">
+      <label>نام قطعه <span class="req">*</span></label>
+      <div class="combo-wrap">
+        <div class="combo-input-row" id="part-input-row">
+          <input type="text" id="f_part" placeholder="جستجو یا تایپ نام قطعه..."
+            autocomplete="off" oninput="filterPartList(this.value)" onfocus="showPartList()" onblur="hidePartListDelay()">
+          <button type="button" class="combo-arrow" onclick="togglePartList()">▼</button>
+        </div>
+        <div class="combo-list" id="part-list" style="display:none"></div>
+      </div>
+    </div>
+
+    <div class="field full">
+      <label>حک <span class="req">*</span></label>
+      <div class="mark-row">
+        <div class="select-wrap">
+          <select id="f_mark_special" onchange="onMarkSpecialChange(this.value)">
+            <option value="">← کد ۳ کاراکتری</option>
+            <option value="حک نامشخص">حک نامشخص</option>
+            <option value="قبل از سال 1400">قبل از سال ۱۴۰۰</option>
+          </select>
+        </div>
+        <input type="text" id="f_mark" class="mark-code-input" placeholder="T9A"
+          maxlength="3" style="text-transform:uppercase;letter-spacing:2px;font-weight:700;text-align:center"
+          oninput="onMarkInput(this.value)" onkeyup="onMarkInput(this.value)">
+        <div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:200px">
+          <div style="display:flex;gap:8px">
+            <div style="flex:1">
+              <div style="font-size:.72rem;font-weight:700;color:var(--text-muted);margin-bottom:4px">تاریخ حک</div>
+              <div class="date-preview empty" id="date-preview">—</div>
+            </div>
+            <div style="flex:1">
+              <div style="font-size:.72rem;font-weight:700;color:var(--text-muted);margin-bottom:4px">تاریخ اعتبار گارانتی</div>
+              <div class="date-preview empty" id="warranty-expiry-preview">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>وضعیت قطعه <span class="req">*</span></label>
+      <div class="select-wrap">
+        <select id="f_condition">
+          <option value="">انتخاب کنید...</option>
+          <option>استفاده شده</option>
+          <option>استفاده نشده</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>ادعای مشتری <span class="req">*</span></label>
+      <div class="combo-wrap">
+        <div class="combo-input-row" id="claim-input-row">
+          <input type="text" id="f_claim" placeholder="انتخاب یا تایپ عیب..."
+            autocomplete="off" oninput="filterClaimList(this.value)" onfocus="showClaimList()" onblur="hideClaimListDelay()">
+          <button type="button" class="combo-arrow" onclick="toggleClaimList()">▼</button>
+        </div>
+        <div class="combo-list" id="claim-list" style="display:none"></div>
+      </div>
+    </div>
+
+    <div class="field full">
+      <label>بررسی ادعای مشتری توسط کارشناس <span class="req">*</span></label>
+      <div class="select-wrap">
+        <select id="f_expert">
+          <option value="">انتخاب کنید...</option>
+          <option value="TF">TF</option>
+          <option value="NTF">NTF</option>
+        </select>
+      </div>
+    </div>
+
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="addRow()">✔ ثبت و افزودن به جدول</button>
+    <button class="btn btn-secondary" onclick="clearForm()">✕ پاک کردن فرم</button>
+  </div>
+</div>
+
+<!-- TABLE -->
+<div class="table-card">
+  <div class="table-header">
+    <h2>📋 جدول ثبت‌شده‌ها <span class="badge" id="count-badge">۰ ردیف</span></h2>
+    <button class="btn-excel" id="export-btn" onclick="openEmailModal()" disabled>⬇ خروجی اکسل و ارسال</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ردیف</th>
+          <th>نام قطعه</th>
+          <th>حک</th>
+          <th>تاریخ حک</th>
+          <th>اعتبار گارانتی</th>
+          <th>وضعیت گارانتی</th>
+          <th>وضعیت قطعه</th>
+          <th>ادعای مشتری</th>
+          <th>نظر کارشناس</th>
+          <th>حذف</th>
+        </tr>
+      </thead>
+      <tbody id="table-body">
+        <tr><td colspan="10"><div class="empty-state"><div class="icon">📭</div><p>هنوز اطلاعاتی ثبت نشده است</p></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</div>
+
+<!-- EMAIL MODAL -->
+<div class="modal-overlay hidden" id="email-modal">
+  <div class="modal">
+    <h3>📧 ارسال فایل اکسل</h3>
+    <p>آدرس‌های ایمیل گیرندگان را وارد کنید. فایل دانلود و ایمیل آماده ارسال می‌شود.</p>
+    <div class="email-chip-wrap" id="chip-wrap" onclick="document.getElementById('email-input').focus()">
+      <input type="email" id="email-input" placeholder="ایمیل را وارد و Enter بزنید..." onkeydown="handleEmailKey(event)" style="direction:ltr">
+    </div>
+    <div class="modal-hint">💡 بعد از تایپ هر ایمیل، کلید Enter یا کاما بزنید</div>
+    <div class="modal-btns">
+      <button class="btn btn-primary" onclick="doExportAndEmail()">⬇ دانلود و ارسال ایمیل</button>
+      <button class="btn btn-secondary" onclick="closeEmailModal()">انصراف</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// =================== DATA ===================
+const PARTS=[
+'دیسک سالید چرخ جلو مزدا کارا ماشینکاری شده','دیسک چرخ عقب دنا پلاس توربو ماشینکاری شده',
+'دیسک هوا خنک زانتیا ماشینکاری شده','دیسک سالید زانتیا ماشینکاری شده','دیسک سالید آریو ماشینکاری شده',
+'دیسک چرخ عقب سالید H30 Cross ماشینکاری شده','دیسک چرخ جلو هواخنک هیوندای سوناتا ماشینکاری شده',
+'دیسک چرخ جلو هواخنک نیسان ماکسیما ماشینکاری شده','دیسک چرخ جلو هواخنک تویوتا کمری ماشینکاری شده',
+'دیسک چرخ جلو MVM 530 ماشینکاری شده','کاسه چرخ عقب MVM 315 ماشینکاری شده',
+'دیسک چرخ جلو هواخنک جک j5 ماشینکاری شده','دیسک چرخ جلو هواخنک j4 ماشینکاری شده',
+'دیسک چرخ جلو هواخنک سانتافه ماشینکاری شده','دیسک چرخ جلو هواخنک مزدا 3 ماشینکاری شده',
+'دیسک چرخ جلو هواخنک هیوندا آزرا ماشینکاری شده','دیسک چرخ جلو هواخنک کیا سراتو ماشینکاری شده',
+'کاسه چرخ عقب برلیانس H200 ماشینکاری شده','دیسک چرخ عقب سالید برلیانس H300 ماشینکاری شده',
+'دیسک جلو هواخنک CS 35 چانگان ماشینکاری شده','دیسک جلو هوا خنک مگان ماشینکاری شده',
+'دیسک هوا خنک شاهین ماشینکاری شده','دیسک هواخنک چرخ جلو MVM315 ماشین کاری شده',
+'دیسک سالید شاهین ماشینکاری شده','دیسک هواخنک چرخ جلو آریو ماشینکاری شده',
+'دیسک هواخنک چرخ جلو MVM X33 ماشینکاری شده','دیسک هواخنک برلیانس سری 300 ماشینکاری شده',
+'کاسه چرخ پیکان ماشینکاری شده','بلوک سر سیلندر OM355 ماشینکاری شده','دیسک هواخنک 4567 ماشینکاری شده',
+'دیسک سالید2108 ماشینکاری شده','دیسک هواخنک 1445 ماشینکاری شده','کاسه چرخ206 ABS ماشینکاری شده',
+'کاسه چرخ OMC 808 ماشینکاری شده','کاسه OMC 122 ماشینکاری شده','کاسه OMC 128 ماشینکاری شده',
+'دیسک هواخنک 4110 ماشینکاری شده','دیسک هواخنک 9223 ماشینکاری شده','کاسه چرخ گازل ماشینکاری شده',
+'کاسه چرخ جلو نیسان ماشینکاری شده','دیسک سالید 5656 ماشینکاری شده','دیسک سالید2121 ماشینکاری شده',
+'دیسک هواخنک گازل ماشینکاری شده','دیسک سالید 2101 ماشینکاری شده','دیسک هواخنک 2112 ماشینکاری شده',
+'کاسه چرخ 103 OMC ماشینکاری شده','دیسک هواخنک 4020 ماشینکاری شده','دیسک هواخنک 8515 ماشینکاری شده',
+'کاسه چرخ OMC 108 ماشینکاری شده','کاسه چرخ عقب نیسان ماشینکاری شده','دیسک هوا خنک 1016 ماشینکاری شده',
+'دیسک هوا خنک 4151 ماشینکاری شده','بوش xu7 ماشینکاری شده','دیسک سالید 2805 ماشینکاری شده',
+'دیسک سالید 8105 ماشینکاری شده','منیفولد TU3 ماشینکاری شده','منیفولد TU5 ماشینکاری شده',
+'دیسک سالید چرخ عقب پارس ماشینکاری شده','دیسک سالید پیکان ماشینکاری شده',
+'دیسک سالید TU5 پژو 206 ماشینکاری شده','دیسک سالید TU3 پژو 206 ماشینکاری شده',
+'دیسک سالید پراید ماشینکاری شده','براکت گیربکس دنا ماشینکاری شده','دیسک هواخنک 4249 ماشینکاری شده',
+'دیسک هوا خنک 4294 ماشینکاری شده','دیسک هواخنک 2586 ماشینکاری شده','دیسک هواخنک R64 ماشینکاری شده',
+'دیسک هواخنک 2722 ماشینکاری شده','دیسک هواخنک دنا پلاس ماشینکاری شده','دیسک هواخنک نیسان ماشینکاری شده',
+'کاسه چرخ وانت پراید ماشینکاری شده','توپی چرخ جلو پراید طرح جدید ماشینکاری شده',
+'کاسه چرخ L90 ماشینکاری شده','کاسه چرخ عقب 206 مدل TU3 ماشینکاری شده',
+'دیسک هوا خنک ماندو ماشینکاری شده','دیسک هوا خنک L90 ماشینکاری شده',
+'کاسه چرخ تیبا ماشینکاری شده','کاسه چرخ پژو 405 ماشینکاری شده','دیسک هوا خنک پژو 206 ماشینکاری شده',
+'دیسک هوا خنک روآ ماشینکاری شده','دیسک هوا خنک ریو ماشینکاری شده','دیسک هوا خنک تیبا ماشینکاری شده',
+'دیسک هوا خنک پژو 405 ماشینکاری شده','کاسه چرخ پراید طرح قدیم ماشینکاری شده',
+'کاسه چرخ پراید طرح ABS ماشینکاری شده'
+];
+const CLAIMS=['ایراد ریخته گری','تابدار','جای پیچ ایراد دارد','زنگ زدگی','شکستن رینگ ABS','ضربه','قلاویز ندارد','کرنجه','ایراد جای بلبرینگ','نافی تنگ'];
+
+// =================== SHAMSI DATE UTILS ===================
+const YEAR_MAP={M:1400,N:1401,R:1402,T:1403,Y:1404,U:1405,I:1406,O:1407,P:1408,A:1409,S:1410,D:1411};
+const MONTH_MAP={'9':1,'8':2,'7':3,'6':4,'5':5,'4':6,'3':7,'2':8,'1':9,'0':10,K:11,L:12};
+const DAY_MAP={'1':1,'3':2,'5':3,'7':4,'9':5,'2':6,'4':7,'6':8,'8':9,'0':10,M:11,N:12,B:13,V:14,C:15,A:16,S:17,D:18,F:19,G:20,H:21,J:22,K:23,L:24,U:25,Y:26,T:27,R:28,E:29,W:30,Q:31};
+
+function decodeHack(code){
+  if(!code||code.length!==3) return null;
+  const c=code.toUpperCase();
+  const yr=YEAR_MAP[c[0]],mo=MONTH_MAP[c[1]],dy=DAY_MAP[c[2]];
+  if(!yr||!mo||!dy) return null;
+  return {y:yr,m:mo,d:dy,str:yr+'/'+String(mo).padStart(2,'0')+'/'+String(dy).padStart(2,'0')};
+}
+
+// Add months to a Shamsi date object {y,m,d}
+function addMonthsShamsi(date, months){
+  if(!date) return null;
+  let y=date.y, m=date.m+months, d=date.d;
+  y+=Math.floor((m-1)/12);
+  m=((m-1)%12)+1;
+  // Clamp day to valid range
+  const maxDay = m<=6?31:(m<=11?30:29);
+  if(d>maxDay) d=maxDay;
+  return {y,m,d,str:y+'/'+String(m).padStart(2,'0')+'/'+String(d).padStart(2,'0')};
+}
+
+// Parse Shamsi string yyyy/mm/dd (accepts Persian or Latin digits)
+function parseShamsiStr(s){
+  if(!s) return null;
+  const n=s.replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);
+  const m=n.match(/(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/);
+  if(!m) return null;
+  return {y:+m[1],m:+m[2],d:+m[3]};
+}
+
+function shamsiToJulianDay(y,m,d){
+  // Approximate Shamsi→Julian Day conversion
+  const epbase=y-(y>=0?474:473);
+  const epyear=474+epbase%2820;
+  return d+(m<=6?31*(m-1):(30*(m-1)+6))+Math.floor((epyear*682-110)/2816)+
+    (epyear-1)*365+Math.floor(epbase/2820)*1029983+1948319.5;
+}
+
+function compareShamssi(a,b){
+  // returns a-b as days (positive = a is later)
+  if(!a||!b) return null;
+  const ja=shamsiToJulianDay(a.y,a.m,a.d);
+  const jb=shamsiToJulianDay(b.y,b.m,b.d);
+  return Math.round(ja-jb);
+}
+
+function calcWarrantyExpiry(hackDate, months){
+  if(!hackDate||!months) return null;
+  return addMonthsShamsi(hackDate,parseInt(months));
+}
+
+function calcWarrantyStatus(expiryDate, returnDateStr){
+  const rd=parseShamsiStr(returnDateStr);
+  if(!expiryDate||!rd) return null;
+  const diff=compareShamssi(expiryDate,rd); // expiry - return
+  if(diff===null) return null;
+  return diff>=0?'دارد':'ندارد';
+}
+
+// =================== MARK INPUT ===================
+let currentHackDate=null;
+
+function onMarkInput(val){
+  const sp=document.getElementById('f_mark_special');
+  if(val&&sp.value) sp.value='';
+  document.getElementById('f_mark').value=val.toUpperCase();
+  const prev=document.getElementById('date-preview');
+  const expPrev=document.getElementById('warranty-expiry-preview');
+  if(val.length===3){
+    const dec=decodeHack(val);
+    if(dec){
+      currentHackDate=dec;
+      prev.textContent=dec.str; prev.classList.remove('empty');
+      updateExpiryPreview();
+    } else {
+      currentHackDate=null;
+      prev.textContent='⚠ نامعتبر'; prev.classList.add('empty');
+      expPrev.textContent='—'; expPrev.classList.add('empty');
+    }
+  } else if(!val.length){
+    currentHackDate=null;
+    prev.textContent='—'; prev.classList.add('empty');
+    expPrev.textContent='—'; expPrev.classList.add('empty');
+  } else {
+    prev.textContent='...'; prev.classList.add('empty');
+    expPrev.textContent='—'; expPrev.classList.add('empty');
+  }
+}
+
+function onMarkSpecialChange(val){
+  if(val){
+    document.getElementById('f_mark').value='';
+    currentHackDate=null;
+    const prev=document.getElementById('date-preview');
+    prev.textContent=val==='حک نامشخص'?'— نامشخص —':'— قبل از ۱۴۰۰ —';
+    prev.classList.add('empty');
+    document.getElementById('warranty-expiry-preview').textContent='—';
+    document.getElementById('warranty-expiry-preview').classList.add('empty');
+  }
+}
+
+function updateExpiryPreview(){
+  const ep=document.getElementById('warranty-expiry-preview');
+  const months=document.getElementById('f_warranty_months').value;
+  if(currentHackDate&&months){
+    const exp=calcWarrantyExpiry(currentHackDate,months);
+    if(exp){ ep.textContent=exp.str; ep.classList.remove('empty'); return; }
+  }
+  ep.textContent='—'; ep.classList.add('empty');
+}
+
+function getMarkValue(){
+  return document.getElementById('f_mark_special').value||document.getElementById('f_mark').value.trim().toUpperCase();
+}
+function getMarkDate(){
+  const sp=document.getElementById('f_mark_special').value;
+  if(sp==='حک نامشخص') return 'نامشخص';
+  if(sp==='قبل از سال 1400') return 'قبل از ۱۴۰۰';
+  const d=decodeHack(document.getElementById('f_mark').value.trim());
+  return d?d.str:'—';
+}
+
+// Re-run warranty for all rows when return date or warranty months changes
+function updateWarrantyStatuses(){
+  updateExpiryPreview();
+  if(!records.length) return;
+  const months=document.getElementById('f_warranty_months').value;
+  const retStr=document.getElementById('f_return_date').value.trim();
+  records.forEach(r=>{
+    if(r.hackDateObj&&months){
+      const exp=calcWarrantyExpiry(r.hackDateObj,months);
+      r.warrantyExpiry=exp?exp.str:'—';
+      r.warrantyStatus=calcWarrantyStatus(exp,retStr)||'—';
+    }
+  });
+  renderTable();
+  autoSave();
+}
+
+// =================== COMBOBOX ===================
+function highlight(text,q){
+  if(!q) return text;
+  const i=text.indexOf(q); if(i===-1) return text;
+  return text.slice(0,i)+'<mark>'+text.slice(i,i+q.length)+'</mark>'+text.slice(i+q.length);
+}
+function buildList(listEl,items,inputEl,q,hint){
+  const f=q?items.filter(i=>i.includes(q)):items;
+  if(!f.length&&q){
+    const s=q.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    listEl.innerHTML='<div class="combo-item" onmousedown="selectItem(\''+inputEl.id+'\',\''+listEl.id+'\',\''+s+'\')">'+q+' <span style="color:#aaa;font-size:.72rem">(جدید)</span></div><div class="combo-custom-hint">✏ '+hint+'</div>';
+  } else {
+    listEl.innerHTML=f.map(it=>'<div class="combo-item" onmousedown="selectItem(\''+inputEl.id+'\',\''+listEl.id+'\',\''+it.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')">'+highlight(it,q)+'</div>').join('')+(q?'<div class="combo-custom-hint">✏ '+hint+'</div>':'');
+  }
+  listEl.style.display='block';
+}
+function selectItem(iid,lid,val){
+  document.getElementById(iid).value=val;
+  document.getElementById(lid).style.display='none';
+  const r=document.getElementById(iid).closest('.combo-input-row');
+  if(r) r.classList.remove('error');
+  autoSave();
+}
+function showPartList(){buildList(document.getElementById('part-list'),PARTS,document.getElementById('f_part'),document.getElementById('f_part').value.trim(),'نام قطعه دلخواه تایپ کنید')}
+function filterPartList(v){buildList(document.getElementById('part-list'),PARTS,document.getElementById('f_part'),v.trim(),'نام قطعه دلخواه تایپ کنید');autoSave()}
+function togglePartList(){const l=document.getElementById('part-list');if(l.style.display==='none')showPartList();else l.style.display='none'}
+function hidePartListDelay(){setTimeout(()=>{document.getElementById('part-list').style.display='none'},200)}
+function showClaimList(){buildList(document.getElementById('claim-list'),CLAIMS,document.getElementById('f_claim'),document.getElementById('f_claim').value.trim(),'عیب دلخواه تایپ کنید')}
+function filterClaimList(v){buildList(document.getElementById('claim-list'),CLAIMS,document.getElementById('f_claim'),v.trim(),'عیب دلخواه تایپ کنید');autoSave()}
+function toggleClaimList(){const l=document.getElementById('claim-list');if(l.style.display==='none')showClaimList();else l.style.display='none'}
+function hideClaimListDelay(){setTimeout(()=>{document.getElementById('claim-list').style.display='none'},200)}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  ['f_part','f_claim'].forEach(id=>{
+    document.getElementById(id).addEventListener('keydown',e=>{
+      if(e.key==='Enter'){document.getElementById(id==='f_part'?'part-list':'claim-list').style.display='none'}
+    });
+  });
+  document.getElementById('f_warranty_months').addEventListener('change',updateExpiryPreview);
+  loadSaved();
+});
+
+// =================== LOCALSTORAGE ===================
+const SAVE_KEY='pngj_waste_v2';
+function autoSave(){
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({
+    inspector:document.getElementById('f_inspector').value,
+    returnDate:document.getElementById('f_return_date').value,
+    warrantyMonths:document.getElementById('f_warranty_months').value,
+    records,emails:emailList
+  }));}catch(e){}
+}
+function loadSaved(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(!raw) return;
+    const data=JSON.parse(raw);
+    let restored=false;
+    if(data.inspector){document.getElementById('f_inspector').value=data.inspector;restored=true}
+    if(data.returnDate){document.getElementById('f_return_date').value=data.returnDate;restored=true}
+    if(data.warrantyMonths){document.getElementById('f_warranty_months').value=data.warrantyMonths;restored=true}
+    if(data.records&&data.records.length){records=data.records;renderTable();document.getElementById('export-btn').disabled=false;restored=true}
+    if(data.emails&&data.emails.length){emailList=data.emails;renderChips()}
+    if(restored){
+      const bt=document.getElementById('save-banner-text');
+      bt.textContent='اطلاعات قبلی بازیابی شد — '+toFarsiNum(records.length)+' ردیف';
+      document.getElementById('save-banner').classList.remove('hidden');
+      updateRowNumber();
+    }
+  }catch(e){}
+}
+function clearSavedData(){
+  if(!confirm('آیا مطمئن هستید؟ تمام اطلاعات جدول پاک می‌شود.')) return;
+  try{localStorage.removeItem(SAVE_KEY);}catch(e){}
+  records=[];emailList=[];
+  ['f_inspector','f_return_date'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f_warranty_months').value='';
+  renderTable();renderChips();
+  document.getElementById('export-btn').disabled=true;
+  document.getElementById('save-banner').classList.add('hidden');
+  clearForm();
+  showToast('🗑 ذخیره پاک شد','#dc2626');
+}
+
+// =================== CORE ===================
+let records=[];
+function showToast(msg,color='#16a34a'){
+  const t=document.getElementById('toast');t.textContent=msg;t.style.background=color;
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);
+}
+function toFarsiNum(n){return String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])}
+function updateRowNumber(){document.getElementById('f_row').value=records.length+1}
+
+function clearForm(){
+  ['f_part','f_mark','f_claim'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f_mark_special').value='';
+  document.getElementById('f_condition').value='';
+  document.getElementById('f_expert').value='';
+  currentHackDate=null;
+  const p=document.getElementById('date-preview');p.textContent='—';p.classList.add('empty');
+  const ep=document.getElementById('warranty-expiry-preview');ep.textContent='—';ep.classList.add('empty');
+  document.querySelectorAll('.error,.combo-input-row.error').forEach(el=>el.classList.remove('error'));
+  updateRowNumber();
+}
+
+function getVal(id){return(document.getElementById(id).value||'').trim()}
+function setErr(id){const el=document.getElementById(id);const r=el.closest('.combo-input-row');if(r)r.classList.add('error');else el.classList.add('error')}
+function clrErr(id){const el=document.getElementById(id);const r=el.closest('.combo-input-row');if(r)r.classList.remove('error');else el.classList.remove('error')}
+
+function validate(){
+  let ok=true;
+  if(!getVal('f_inspector')){setErr('f_inspector');ok=false}else clrErr('f_inspector');
+  if(!getVal('f_return_date')){setErr('f_return_date');ok=false}else clrErr('f_return_date');
+  if(!getVal('f_warranty_months')){setErr('f_warranty_months');ok=false}else clrErr('f_warranty_months');
+  if(!getVal('f_part')){setErr('f_part');ok=false}else clrErr('f_part');
+  const sp=getVal('f_mark_special'),mk=getVal('f_mark');
+  if(!sp&&!mk){document.getElementById('f_mark').classList.add('error');ok=false}
+  else if(!sp&&mk.length!==3){document.getElementById('f_mark').classList.add('error');showToast('⚠ کد حک باید دقیقاً ۳ کاراکتر باشد','#dc2626');return false}
+  else document.getElementById('f_mark').classList.remove('error');
+  if(!getVal('f_condition')){setErr('f_condition');ok=false}else clrErr('f_condition');
+  if(!getVal('f_claim')){setErr('f_claim');ok=false}else clrErr('f_claim');
+  if(!getVal('f_expert')){setErr('f_expert');ok=false}else clrErr('f_expert');
+  if(!ok)showToast('⚠ لطفاً همه فیلدها را پر کنید','#dc2626');
+  return ok;
+}
+
+function addRow(){
+  if(!validate()) return;
+  const months=getVal('f_warranty_months');
+  const retStr=getVal('f_return_date');
+  const hackDateObj=currentHackDate;
+  const exp=hackDateObj&&months?calcWarrantyExpiry(hackDateObj,parseInt(months)):null;
+  const wStatus=calcWarrantyStatus(exp,retStr);
+  records.push({
+    row:records.length+1,
+    inspector:getVal('f_inspector'),
+    part:getVal('f_part'),
+    mark:getMarkValue(),
+    markDateStr:getMarkDate(),
+    hackDateObj:hackDateObj,
+    warrantyExpiry:exp?exp.str:'—',
+    warrantyStatus:wStatus||'—',
+    condition:getVal('f_condition'),
+    claim:getVal('f_claim'),
+    expert:getVal('f_expert'),
+  });
+  renderTable();autoSave();clearForm();
+  showToast('✔ ردیف با موفقیت ثبت شد');
+  document.getElementById('export-btn').disabled=false;
+  document.getElementById('f_part').focus();
+}
+
+function deleteRow(i){
+  records.splice(i,1);
+  records.forEach((r,idx)=>r.row=idx+1);
+  renderTable();updateRowNumber();autoSave();
+  if(!records.length)document.getElementById('export-btn').disabled=true;
+  showToast('🗑 ردیف حذف شد','#e86800');
+}
+
+function renderTable(){
+  const tb=document.getElementById('table-body');
+  document.getElementById('count-badge').textContent=toFarsiNum(records.length)+' ردیف';
+  if(!records.length){
+    tb.innerHTML='<tr><td colspan="10"><div class="empty-state"><div class="icon">📭</div><p>هنوز اطلاعاتی ثبت نشده است</p></div></td></tr>';
+    return;
+  }
+  tb.innerHTML=records.map((r,i)=>{
+    const ws=r.warrantyStatus==='دارد'?'<span class="warranty-valid">✔ گارانتی دارد</span>':
+              r.warrantyStatus==='ندارد'?'<span class="warranty-invalid">✘ گارانتی ندارد</span>':
+              '<span style="color:#aaa;font-size:.73rem">—</span>';
+    return '<tr>'+
+      '<td class="td-row">'+r.row+'</td>'+
+      '<td style="max-width:200px;overflow:hidden;text-overflow:ellipsis">'+r.part+'</td>'+
+      '<td><strong style="letter-spacing:1px">'+r.mark+'</strong></td>'+
+      '<td style="direction:ltr;text-align:center;font-size:.75rem;color:#e86800">'+r.markDateStr+'</td>'+
+      '<td style="direction:ltr;text-align:center;font-size:.75rem;color:#c45500">'+r.warrantyExpiry+'</td>'+
+      '<td>'+ws+'</td>'+
+      '<td><span class="td-status '+(r.condition==='استفاده شده'?'status-used':'status-new')+'">'+r.condition+'</span></td>'+
+      '<td>'+r.claim+'</td>'+
+      '<td><span class="'+(r.expert==='NTF'?'ntf-badge':'tf-badge')+'">'+r.expert+'</span></td>'+
+      '<td><button class="btn-del" onclick="deleteRow('+i+')">حذف</button></td>'+
+    '</tr>';
+  }).join('');
+}
+
+// =================== EMAIL ===================
+let emailList=[];
+function openEmailModal(){if(!records.length){showToast('⚠ جدول خالی است','#dc2626');return}document.getElementById('email-modal').classList.remove('hidden')}
+function closeEmailModal(){document.getElementById('email-modal').classList.add('hidden')}
+function handleEmailKey(e){
+  if(e.key==='Enter'||e.key===','||e.key===';'){
+    e.preventDefault();
+    const val=document.getElementById('email-input').value.trim().replace(/,$/,'');
+    if(val&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)){
+      if(!emailList.includes(val)){emailList.push(val);autoSave();renderChips()}
+      document.getElementById('email-input').value='';
+    } else if(val){showToast('⚠ ایمیل معتبر نیست','#dc2626')}
+  }
+}
+function removeEmail(i){emailList.splice(i,1);autoSave();renderChips()}
+function renderChips(){
+  const wrap=document.getElementById('chip-wrap');
+  const input=document.getElementById('email-input');
+  wrap.innerHTML='';
+  emailList.forEach((e,i)=>{
+    const c=document.createElement('div');c.className='email-chip';
+    c.innerHTML=e+'<button onclick="removeEmail('+i+')">×</button>';
+    wrap.appendChild(c);
+  });
+  wrap.appendChild(input);
+}
+function doExportAndEmail(){
+  const raw=document.getElementById('email-input').value.trim();
+  if(raw&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)&&!emailList.includes(raw)) emailList.push(raw);
+
+  const inspector=document.getElementById('f_inspector').value.trim()||'کارشناس';
+  const retDate=document.getElementById('f_return_date').value.trim()||'—';
+  const wMonths=document.getElementById('f_warranty_months').value||'—';
+
+  const wsData=[
+    ['ردیف','نام قطعه','حک','تاریخ حک','اعتبار گارانتی','وضعیت گارانتی','وضعیت قطعه','ادعای مشتری','نظر کارشناس','کارشناس کیفی','تاریخ برگشت','مدت گارانتی (ماه)'],
+    ...records.map(r=>[r.row,r.part,r.mark,r.markDateStr,r.warrantyExpiry,r.warrantyStatus,r.condition,r.claim,r.expert,r.inspector||inspector,retDate,wMonths])
+  ];
+  const ws=XLSX.utils.aoa_to_sheet(wsData);
+  ws['!cols']=[{wch:5},{wch:36},{wch:7},{wch:12},{wch:13},{wch:14},{wch:13},{wch:24},{wch:12},{wch:16},{wch:12},{wch:14}];
+  const hS={font:{bold:true,sz:10,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'C45500'}},alignment:{horizontal:'center',vertical:'center',readingOrder:2},border:{top:{style:'thin',color:{rgb:'000000'}},bottom:{style:'thin',color:{rgb:'000000'}},left:{style:'thin',color:{rgb:'000000'}},right:{style:'thin',color:{rgb:'000000'}}}};
+  const cS={alignment:{horizontal:'center',vertical:'center',readingOrder:2},border:{top:{style:'thin',color:{rgb:'E5D5C0'}},bottom:{style:'thin',color:{rgb:'E5D5C0'}},left:{style:'thin',color:{rgb:'E5D5C0'}},right:{style:'thin',color:{rgb:'E5D5C0'}}}};
+  const cols=['A','B','C','D','E','F','G','H','I','J','K','L'];
+  cols.forEach(c=>{const cell=ws[c+'1'];if(cell)cell.s=hS});
+  for(let i=2;i<=records.length+1;i++) cols.forEach(c=>{const cell=ws[c+i];if(cell)cell.s=cS});
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'ضایعات برگشتی');
+  const d=new Date();
+  const fname='ضایعات_برگشت_از_فروش_'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.xlsx';
+  XLSX.writeFile(wb,fname);
+  if(emailList.length>0){
+    const subj=encodeURIComponent('گزارش ضایعات برگشت از فروش - پویا نوین قطعه جی');
+    const body=encodeURIComponent('با سلام،\n\nگزارش ضایعات برگشت از فروش توسط کارشناس کیفی '+inspector+'\nتاریخ برگشت: '+retDate+'\nتعداد ردیف: '+records.length+'\n\nفایل اکسل را پیوست نمایید.\n\nپویا نوین قطعه جی');
+    window.location.href='mailto:'+emailList.join(',')+'?subject='+subj+'&body='+body;
+    showToast('✔ فایل دانلود و ایمیل آماده ارسال شد');
+  } else {
+    showToast('✔ فایل اکسل دانلود شد');
+  }
+  closeEmailModal();
+}
+</script>
+</body>
+</html>
